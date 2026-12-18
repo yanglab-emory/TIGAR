@@ -154,12 +154,12 @@ def get_burden_zscore(test_stat, get_zscore_args):
 
 
 def bgw_weight_file_info(w_path, weight_threshold=0, add_cols=[], drop_cols=['ID'], **kwargs):
-	# cols=['CHROM','POS','REF','ALT','Trans','PCP','beta'],
-	# got_header=tg.get_header(w_path, zipped=False, rename={'#CHR':'CHROM','CHR':'CHROM','CPP':'PCP'})
+	# cols=['CHROM','POS','REF','ALT','Trans','CPP','beta'],
+	# got_header=tg.get_header(w_path, zipped=False, rename={'#CHR':'CHROM','CHR':'CHROM','CPP':'CPP'})
 	# print(got_header)
 	info_dict = tg.get_cols_dtype(
-		tg.get_header(w_path, zipped=False, rename={'#CHR':'CHROM','CHR':'CHROM','CPP':'PCP','Beta':'BETA'}), 
-		cols=['CHROM','POS','REF','ALT','Trans','PCP','BETA'], 
+		tg.get_header(w_path, zipped=False, rename={'#CHR':'CHROM','CHR':'CHROM','PCP':'CPP','Beta':'BETA'}), 
+		cols=['CHROM','POS','REF','ALT','Trans','CPP','BETA'], 
 		add_cols=add_cols, 
 		drop_cols=drop_cols, 
 		get_id=True,  
@@ -211,8 +211,9 @@ def read_bgw_weight(w_path, snp_type='both', weight_threshold=0, **kwargs):
 	Weight = Weight.drop_duplicates(['snpID'], keep='first').reset_index(drop=True)
 
 	# get ES column
-	Weight['ES'] = Weight['PCP'] * Weight['BETA']
-	Weight = Weight.drop(columns=['PCP','BETA'])
+	Weight['ES'] = Weight['CPP'] * Weight['BETA']
+	# Weight = Weight.drop(columns=['CPP','BETA'])
+	Weight = Weight.drop(columns=['BETA'])
 
 	# filter cis- or trans- only
 	if not snp_type == 'both':
@@ -374,7 +375,8 @@ n_targets = Gene.size
 
 # PREP OUTPUT - print output headers to files
 print('Creating file: ' + out_twas_path + '\n')
-out_cols = ['GeneName','n_snps','n_trans_snps']
+# out_cols = ['GeneName','n_snps','n_trans_snps']
+out_cols = ['GeneName', 'N_weights', 'N_trans_weights', 'N_tested', 'N_trans_tested', 'sum_cpp_cis', 'sum_cpp_trans']
 if args.test_stat == 'both':
 	out_cols += ['FUSION_Z','FUSION_PVAL','SPred_Z','SPred_PVAL']
 else:
@@ -401,6 +403,10 @@ def thread_process(num):
 		w_path = args.w_path_pre + '/' + target + '/' + target + args.w_path_suf
 
 	Weight = read_bgw_weight(w_path, **args.__dict__)
+
+	# weights in model
+	n_snps_model = str(Weight.snpID.size)
+	n_trans_snps_model = str(np.sum(Weight.Trans))
 
 	# get start and end positions to tabix, per chromosome
 	# w_df_info = Weight.groupby('CHROM')['POS'].agg(['min','max']).reset_index().astype(str)
@@ -457,15 +463,31 @@ def thread_process(num):
 	snp_sd, V_cov = get_multi_chrm_ld_matrix(MCOV)
 
 	ZW = ZW[ZW.snpID.isin(MCOV.snpID)]
-	n_snps = str(ZW.snpID.size)
-	n_trans_snps = str(np.sum(ZW.Trans))
 
-	print('Running TWAS.\nN SNPs=' + n_snps)
+	# tested SNPs
+	n_snps_tested = str(ZW.snpID.size)
+	n_trans_snps_tested = str(np.sum(ZW.Trans))
+
+	# sum_cpp
+	sum_cpp_cis = np.sum(ZW[ZW.Trans == 0].CPP.values)
+	sum_cpp_trans = np.sum(ZW[ZW.Trans == 1].CPP.values)
+
+	print('Running TWAS.\nN SNPs=' + n_snps_tested)
 
 	### create output dataframe
 	Result = pd.DataFrame.from_records({'GeneName': target}, index=[0])
-	Result['n_snps'] = n_snps
-	Result['n_trans_snps'] = n_trans_snps
+
+	# SNPs in model
+	Result['N_weights'] = n_snps_model
+	Result['N_trans_weights'] = n_trans_snps_model
+
+	# SNPs tested
+	Result['N_tested'] = n_snps_tested
+	Result['N_trans_tested'] = n_trans_snps_tested
+
+	# sum_cpp
+	Result['sum_cpp_cis'] = sum_cpp_cis
+	Result['sum_cpp_trans'] = sum_cpp_trans
 
 	### calculate zscore(s), pvalue(s)
 	get_zscore_args = [V_cov, ZW.ES.values, ZW.Zscore.values, snp_sd]

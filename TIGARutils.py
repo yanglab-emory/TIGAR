@@ -250,7 +250,7 @@ def gwas_file_info(gwas_path, chrm, **kwargs):
 def bgw_weight_file_info(w_path, chrm, weight_threshold=0, add_cols=[], drop_cols=['ID'], **kwargs):
 	info_dict = get_cols_dtype(
 		get_header(w_path, zipped=True), 
-		cols=['CHROM','POS','REF','ALT','Trans','PCP','beta'], 
+		cols=['CHROM','POS','REF','ALT','Trans','CPP','beta'], 
 		add_cols=add_cols, 
 		drop_cols=drop_cols, 
 		get_id=True,  
@@ -296,7 +296,7 @@ def zscore_file_info(z_path, chrm, **kwargs):
 
 # def bgw_weight_cols_dtype(file_cols, add_cols=[], drop_cols=[], get_id=True, ret_dict=True, ind_namekey=True, **kwargs):
 # 	return get_cols_dtype(file_cols, 
-# 		cols=['CHROM','POS','REF','ALT','Trans','PCP','beta'], 
+# 		cols=['CHROM','POS','REF','ALT','Trans','CPP','beta'], 
 # 		add_cols=add_cols, drop_cols=drop_cols, 
 # 		get_id=get_id, ret_dict=ret_dict, ind_namekey=ind_namekey)
 
@@ -491,8 +491,8 @@ def read_tabix(start, end, sampleID, chrm, path, file_cols, col_inds, cols, dtyp
 		if (not 'ES' in cols):
 			if (('b' in cols) and ('beta' in cols)):
 				df['ES'] = df['b'] + df['beta']
-			if (('PCP' in cols) and ('beta' in cols)):
-				df['ES'] = np.prod(df['PCP'], df['beta'])
+			if (('CPP' in cols) and ('beta' in cols)):
+				df['ES'] = np.prod(df['CPP'], df['beta'])
 
 		if weight_threshold:
 			# filter out weights below threshold
@@ -732,7 +732,7 @@ def get_cols_dtype(file_cols, cols, sampleid=None, genofile_type=None, add_cols=
 		'GeneStart': np.int64,
 		'ID': object,
 		'MAF': np.float64,
-		'PCP': np.float64,
+		'CPP': np.float64,
 		'POS': np.int64,
 		'QUAL': object,
 		'REF': object,
