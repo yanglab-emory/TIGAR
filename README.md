@@ -139,12 +139,13 @@ Example input files provided under `./ExampleData/` are generated artificially. 
 |   1   | 100 | rs1 |  C  |  T  |   .  |  PASS  |   .  |  GT:DS | 0/0:0.01 |    ...   |
 
 - Sorted by chromosome and base pair position, bgzipped by `bgzip`, and tabixed by `tabix`
-- **The values in the CHROM column should not start with "chr"**
 - Example tabix command for a VCF file: `tabix -f -p vcf *.vcf.gz`.
 - First 9 columns are Chromosome number, Base pair position, Variant ID, Reference allele, Alternative allele, Quality score, Filter status, Variant information, Genotype data format
 - Genotype data starts from the 10th column. Each column denotes the genotype data per sample.
 - Example: `./ExampleData/example.vcf.gz`
 
+> [!WARNING]
+> **The values in the CHROM column should NOT start with "chr".**
 
 
 #### Dosage file
@@ -390,11 +391,14 @@ Example input files provided under `./ExampleData/` are generated artificially. 
 
 ##### Additional arguments
 - `--dpr`: Bayesian inference algorithm used by DPR: `1` or `2` (default: `1`)
-	- `1`: Variational Bayesian, faster but may be less accurate
-	- `2`: MCMC, slower but more accurate
+	- `1`: Variational Bayesian, faster but may be less accurate; **may fail for small sample sizes**
+	- `2`: MCMC, slower (~30 min./gene) but more accurate; **recommended for small sample sizes if the default method fails**
 - `--ES`: Output effect size type: `fixed` or `additive` (default: `fixed`)
 	- `fixed`: use fixed effects only
 	- `additive`: use the sum of fixed and random effects
+
+> [!WARNING]
+> DPR will crash if it hasn’t converged by *N* * sqrt(10) steps. **For smaller sample sizes (_N_<=50), model training will be more robust using MCMC (**`--dpr 2`**) instead of the Variational Bayesian approach(**`--dpr 1`**).**
 
 ##### Example Command
 ```bash
